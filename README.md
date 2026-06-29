@@ -1,45 +1,65 @@
 # 📈 ExpenseWise
 
-**ExpenseWise** is a full-stack, responsive personal finance tracking application built using modern web technologies. Designed for performance, reliability, and security, it allows users to track their incomes, manage budget limits, set savings goals with automated projections, and generate detailed PDF and Excel statements.
+<div align="center">
 
-This repository serves as a portfolio project demonstrating modern Next.js architecture, type-safe APIs, cached database connection models, and clean UI/UX designs.
+  🚀 **Live Application:** [expensewise-rho.vercel.app](https://expensewise-rho.vercel.app)
+
+  [![Next.js Version](https://img.shields.io/badge/Next.js-16.2.9-black?style=for-the-badge&logo=next.js)](https://nextjs.org)
+  [![React Version](https://img.shields.io/badge/React-19-blue?style=for-the-badge&logo=react)](https://react.dev)
+  [![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org)
+  [![MongoDB Atlas](https://img.shields.io/badge/MongoDB-Atlas-green?style=for-the-badge&logo=mongodb)](https://www.mongodb.com/atlas)
+  [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-38bdf8?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com)
+  [![Vercel Deployment](https://img.shields.io/badge/Vercel-Deployed-black?style=for-the-badge&logo=vercel)](https://vercel.com)
+
+  **ExpenseWise** is a production-grade, fully responsive personal finance tracking SaaS application. It is designed from the ground up for high performance, database efficiency, and strict security isolation—making it a perfect showcase for modern full-stack web engineering.
+
+</div>
+
+---
+
+## 🗺️ System Architecture Diagram
+
+```mermaid
+graph TD
+    Client[Browser UI / Next.js Client] -->|HTTP Requests| EdgeProxy[Next.js 16 Edge Proxy / proxy.ts]
+    EdgeProxy -->|Valid JWT Cookie| APIRoutes[App Router API Routes]
+    EdgeProxy -->|Invalid / Missing Token| LoginRedirect[Redirect to /login]
+    APIRoutes -->|1. Parse & Validate| Zod[Zod Schema Validation]
+    Zod -->|2. Check connection| CachedDB[Cached Database Pool / db.ts]
+    CachedDB -->|3. Query / Persist| MongoDB[(MongoDB Atlas Cloud)]
+    MongoDB -->|4. Documents| MongooseModels[Mongoose Schemas / User, Expense, Income, Budget]
+```
 
 ---
 
 ## 🚀 Key Features
 
-* **Interactive Overview Dashboard**: Key metrics (total savings rate, income vs. expense volumes) and interactive charts powered by **Recharts**.
-* **Transactions Log**: Paginated, filterable, and searchable trackers for both incomes and expenses.
-* **Budget Envelopes & Utilization Alerts**: Standard categories (Food, Transport, Bills, etc.) with custom monthly spending limits. Automatic triggers calculate pacing and alert users (at 80%, 90%, and 100% utilization).
-* **Savings Goal Projections**: Goal tracking with target amounts and dates. The system aggregates current goal balances and uses rule-based AI checks to celebrate milestones or issue pacing alerts.
-* **Receipt Backup Integration**: Direct receipt image upload and storage saved natively in MongoDB Atlas.
-* **Financial Reporting & Exports**: Print-ready PDF statement formatting (CSS print rules) and spreadsheet exports using **xlsx**.
-* **Secure Session Management**: Custom JWT implementation using secure, HTTP-only, and SameSite cookies.
-* **Responsive Styling**: Vibrant, modern layout featuring fully responsive components and dark mode support using **Tailwind CSS v4**.
+* **📊 Interactive Analytics Dashboard**: Real-time financial health cards (total savings rate, income vs. expense volumes) and dynamic interactive charts powered by **Recharts**.
+* **💼 Transactions Management**: Fully paginated, filterable, and searchable tables to manage income records and expenses.
+* **⚠️ Smart Budget Utilizations**: Custom monthly limits per category (Food, Bills, Transport, etc.). Automatically computes pacing and alerts users (at 80%, 90%, and 100% utilization thresholds).
+* **🎯 Savings Goal Tracker**: Configurable savings targets with custom timelines and goal progress indicators.
+* **📸 Native Receipt Storage**: Users can upload receipt images/PDFs which are securely encoded as **Base64 Data URIs** and saved natively in the MongoDB collection (eliminating expensive external object storage buckets).
+* **📄 Financial Export Suite**: Print-ready styled PDF statement templates (tailored via print CSS media rules) and spreadsheet exports utilizing **xlsx**.
+* **🔐 Secure Session Management**: Custom JWT authentication stored in HTTP-only, secure, SameSite cookies to protect against XSS/CSRF attacks.
 
 ---
 
-## 🛠️ Tech Stack & Architecture
+## 🛠️ Technology Stack
 
-### Frontend
-* **Framework**: React 19 (Next.js 16 App Router)
-* **Language**: TypeScript
-* **Styling**: Tailwind CSS v4 (PostCSS)
-* **Icons**: Lucide React
-* **State Management**: Zustand (Auth state) & React Context (Toasts)
-
-### Backend
-* **Server**: Next.js Serverless Route Handlers
-* **Database**: MongoDB (Mongoose Object Modeling)
-* **Validation**: Zod (API payload schema parsing)
-* **Authentication**: JSON Web Tokens (`jsonwebtoken`) & password hashing (`bcryptjs`)
+| Layer | Technologies Used |
+| :--- | :--- |
+| **Frontend** | React 19, Next.js 16 (App Router), TypeScript, Tailwind CSS v4, Lucide Icons, Zustand (State Management) |
+| **Backend** | Next.js Serverless Route Handlers, JSON Web Tokens (`jsonwebtoken`), Password Hashing (`bcryptjs`) |
+| **Database** | MongoDB Atlas, Mongoose ODM |
+| **Validation** | Zod (Typesafe request body parsing) |
+| **Deployment** | Vercel (CI/CD Pipeline integration) |
 
 ---
 
-## 📂 Architecture Highlights
+## 📂 Engineering & Architecture Highlights
 
-### 1. Cached Serverless Database Pool
-To operate efficiently in a serverless environment (like Vercel), the application implements connection caching in [db.ts](file:///s:/Projects/ExpenseWise/src/lib/db.ts) to prevent connection exhaustion during hot-reloads and route invocations:
+### 1. Cached Serverless Database Pool (`src/lib/db.ts`)
+To prevent connection exhaustion in serverless runtimes (where routes scale down and up dynamically), connection pooling is cached globally across hot-reloads:
 ```typescript
 // Maintains a cached connection across hot-reloads in serverless environments
 let cached = global.mongoose;
@@ -48,36 +68,42 @@ if (!cached) {
 }
 ```
 
-### 2. Light Network Edge Interception
-Using Next.js 16's updated network boundary layer convention, [proxy.ts](file:///s:/Projects/ExpenseWise/src/proxy.ts) intercepts route requests to validate tokens, redirect unauthenticated users to `/login`, and prevent authenticated sessions from accessing auth pages.
+### 2. Edge Routing Proxy (`src/proxy.ts`)
+Using Next.js 16's updated network boundary layer convention, `proxy.ts` intercepts requests, validates session tokens, and handles secure redirection boundaries before page data fetching begins.
 
-### 3. Strict Input Verification
-All API inputs are strictly sanitized and parsed at the server level using **Zod schemas** (e.g., [route.ts](file:///s:/Projects/ExpenseWise/src/app/api/expenses/route.ts#L10)) to reject invalid data structures before reaching the database.
+### 3. Strict Input Verification & Zod schemas (`src/app/api/expenses/route.ts`)
+Every API endpoint validates and sanitizes input data server-side using Zod models. This guarantees data integrity in MongoDB and blocks malformed requests before queries execute.
+
+### 4. Fully Isolated User States
+There are no global administration overrides, bypasses, or mock/hardcoded dashboards. Data isolation is maintained strictly at the query layer (`userId: loggedInUser.id`), meaning every user's data remains private and secure.
 
 ---
 
-## ⚙️ Getting Started & Local Setup
+## ⚙️ Local Development Setup
 
-### 1. Clone & Install Dependencies
+### 1. Clone the Repository & Install Dependencies
 ```bash
 npm install
 ```
 
-### 2. Configure Environment Variables
+### 2. Set Up Environment Variables
 Create a `.env.local` file in the root directory:
 ```env
-# MongoDB connection URI (local instance or MongoDB Atlas)
-MONGODB_URI=mongodb://localhost:27017/expensewise
+# MongoDB Atlas or Local connection URI
+MONGODB_URI=mongodb+srv://<user>:<password>@cluster0.mongodb.net/expensewise
 
 # Secret key used for signing JWTs
 JWT_SECRET=your_secure_random_jwt_secret_key
+
+# Formspree Form ID (optional fallback to MongoDB contact records if empty)
+NEXT_PUBLIC_FORMSPREE_ID=your_formspree_id
 ```
 
-### 3. Run Development Server
+### 3. Start the Local Server
 ```bash
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) to view the application.
+Open [http://localhost:3000](http://localhost:3000) to view the app locally.
 
 ### 4. Build for Production
 ```bash
@@ -86,11 +112,11 @@ npm run build
 
 ---
 
-## 🧪 Integration & Schema Testing
-The project includes a built-in schema and trigger verification script accessible at `/api/test-db`. 
-When triggered (via a GET request), this endpoint:
-1. Connects to the database.
-2. Creates a temporary test user and records.
-3. Simulates budget utilization to verify alert triggers.
-4. Executes a cascading delete (pruning user, transactions, and notification records).
-5. Reports verification details in a clean log format.
+## 🧪 Integration Database Testing
+The project includes a built-in schema verification script accessible at `/api/test-db`. 
+When triggered, this serverless test endpoint:
+1. Verifies the connection pool state.
+2. Creates a temporary test user and corresponding records.
+3. Tests budget alerts and savings milestones calculations.
+4. Executes a cascading delete, pruning the test records cleanly from your database.
+5. Returns a detailed validation JSON report.
